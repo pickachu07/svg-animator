@@ -1,0 +1,96 @@
+/* src/app/app.css */
+:host, :host > * { box-sizing: border-box; }
+
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 16px;
+  background: var(--mat-sys-surface);
+  border-bottom: 1px solid rgba(0,0,0,.06);
+  box-shadow: 0 1px 2px rgba(0,0,0,.04);
+}
+
+.navbar-brand {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--mat-sys-on-surface);
+  letter-spacing: 0.5px;
+}
+
+.navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.navbar-actions button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.navbar-actions .material-icons {
+  font-size: 18px;
+}
+
+.as-split-gutter {
+  background: rgba(0,0,0,.06);
+}
+.as-split-gutter:hover {
+  background: rgba(0,0,0,.10);
+}
+.toolbox {
+  border-right: 1px solid rgba(0,0,0,.06);
+  padding: 8px;
+  height: 100%;
+}
+.toolbox-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.left-panels {
+  border-right: 1px solid rgba(0,0,0,.06);
+  padding: 8px;
+  height: 100%;
+  overflow: hidden;
+}
+.panel {
+  background: var(--mat-sys-surface);
+  border: 1px solid rgba(0,0,0,.06);
+  border-radius: 8px;
+  padding: 8px;
+  overflow: auto;
+}
+.canvas-area {
+  background: var(--mat-sys-surface-container);
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+.canvas-wrapper {
+  overflow: auto;
+  padding: 16px;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.stage {
+  box-shadow: 0 1px 8px rgba(0,0,0,.08);
+}
+.properties {
+  border-left: 1px solid rgba(0,0,0,.06);
+  padding: 12px;
+  height: 100%;
+  overflow: auto;
+  background: var(--mat-sys-surface);
+}
+.timeline {
+  border-top: 1px solid rgba(0,0,0,.06);
+  background: var(--mat-sys-surface-container-low);
+  height: 100%;
+  overflow: hidden;
+}
