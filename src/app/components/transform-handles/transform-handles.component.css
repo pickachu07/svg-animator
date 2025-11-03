@@ -1,0 +1,61 @@
+.handle {
+  cursor: pointer;
+  fill: white;
+  stroke: #2196f3;
+  stroke-width: 2;
+  pointer-events: all;
+}
+
+.corner-handle {
+  cursor: nw-resize;
+}
+
+.corner-handle.se,
+.corner-handle.nw {
+  cursor: nw-resize;
+}
+
+.corner-handle.ne,
+.corner-handle.sw {
+  cursor: ne-resize;
+}
+
+.side-handle.n,
+.side-handle.s {
+  cursor: ns-resize;
+}
+
+.side-handle.e,
+.side-handle.w {
+  cursor: ew-resize;
+}
+
+.rotate-handle {
+  cursor: grab;
+  fill: #4caf50;
+  stroke: #388e3c;
+}
+
+.rotate-handle:active {
+  cursor: grabbing;
+}
+
+.rotate-handle-inner {
+  fill: white;
+  pointer-events: none;
+}
+
+.rotate-line {
+  stroke: #2196f3;
+  stroke-width: 1;
+  stroke-dasharray: 3,3;
+  pointer-events: none;
+}
+
+.selection-outline {
+  fill: none;
+  stroke: #2196f3;
+  stroke-width: 2;
+  stroke-dasharray: 5,5;
+  pointer-events: none;
+}

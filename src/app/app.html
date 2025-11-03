@@ -56,8 +56,18 @@
       <!-- Toolbox -->
       <as-split-area [size]="7" class="toolbox">
         <div class="toolbox-grid">
-          <button mat-icon-button matTooltip="Select (V)"><span class="material-icons">near_me</span></button>
-          <button mat-icon-button matTooltip="Rectangle (R)" (click)="store.addShape('rect')">
+          <button mat-icon-button 
+          matTooltip="Select (V)"
+          [class.active]="store.activeTool() === 'select'"
+          (click)="store.setActiveTool('select')"
+          >
+            <span class="material-icons">near_me</span>
+          </button>
+          <button mat-icon-button 
+          matTooltip="Rectangle (R)"
+          [class.active]="store.activeTool() === 'rect'"
+          (click)="store.setActiveTool('rect')"
+          >
             <span class="material-icons">crop_16_9</span>
           </button>
           <button mat-icon-button matTooltip="Square (S)"><span class="material-icons">check_box_outline_blank</span></button>
@@ -72,43 +82,14 @@
       </as-split-area>
       <!-- Canvas -->
       <as-split-area [size]="73" class="canvas-area">
-        <div class="canvas-wrapper">
-          <svg class="stage" [attr.width]="doc.width" [attr.height]="doc.height" [style.background]="doc.background">
-            <!-- defs for gradients will go here -->
-
-            <ng-container *ngFor="let layer of store.document().layers">
-              <ng-container *ngFor="let item of layer.items">
-                <rect *ngIf="item.type==='rect' || item.type==='square'"
-                      [attr.x]="item.transforms.x" [attr.y]="item.transforms.y"
-                      [attr.width]="item.transforms.width" [attr.height]="item.transforms.height"
-                      [attr.rx]="item.transforms.rx||0" [attr.ry]="item.transforms.ry||0"
-                      [attr.fill]="item.style.fill.type==='solid' ? item.style.fill.color : 'url(#' + (item.style.fill.id||'') + ')'"
-                      [attr.stroke]="item.style.stroke.type==='solid' ? item.style.stroke.color : 'url(#' + (item.style.stroke.id||'') + ')'"
-                      [attr.stroke-width]="item.style.strokeWidth"
-                      [attr.opacity]="item.style.opacity"
-                      [attr.transform]="'rotate(' + item.transforms.rotation + ' ' + (item.transforms.x + (item.transforms.width||0)/2) + ' ' + (item.transforms.y + (item.transforms.height||0)/2) + ')'"
-                />
-                <circle *ngIf="item.type==='circle'"
-                        [attr.cx]="item.transforms.x" [attr.cy]="item.transforms.y"
-                        [attr.r]="(item.transforms.width||100)/2"
-                        [attr.fill]="item.style.fill.type==='solid' ? item.style.fill.color : 'url(#' + (item.style.fill.id||'') + ')'"
-                        [attr.stroke]="item.style.stroke.type==='solid' ? item.style.stroke.color : 'url(#' + (item.style.stroke.id||'') + ')'"
-                        [attr.stroke-width]="item.style.strokeWidth"
-                        [attr.opacity]="item.style.opacity"
-                        [attr.transform]="'rotate(' + item.transforms.rotation + ' ' + item.transforms.x + ' ' + item.transforms.y + ')'"
-                />
-                <!-- other types -->
-              </ng-container>
-            </ng-container>
-          </svg>
-        </div>
+        <app-svg-canvas></app-svg-canvas>
       </as-split-area>
 
       <as-split-area [size]="20" class="right-panels">
         <as-split direction="vertical" [gutterSize]="6" unit="percent" style="height:100%;">
           <!-- Properties -->
           <as-split-area [size]="50" class="properties">
-            <h3>Properties</h3>
+            <app-properties-panel></app-properties-panel>
             <!-- Tabs: Canvas / Shape / Animation -->
           </as-split-area>
           <as-split-area [size]="50" class="layers">

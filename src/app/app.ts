@@ -7,17 +7,20 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDialogModule, MatDialog } from '@angular/material/dialog';
+import { SvgCanvasComponent } from "./components/svg-canvas/svg-canvas.component";
+import { PropertiesPanelComponent } from "./components/properties-panel/properties-panel.component";
 
 @Component({
   selector: 'app-root',
   imports: [
-    RouterOutlet,
     AngularSplitModule,
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
     MatDialogModule,
-    ],
+    SvgCanvasComponent,
+    PropertiesPanelComponent
+],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -26,6 +29,12 @@ export class App {
   dialog = inject(MatDialog);
   protected readonly title = signal('svg-animator');
   get doc() { return this.store.document(); }
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      (window as any).__editorStore = this.store;
+    }
+  }
 
   onNewProject() {
     // TODO: Implement new project

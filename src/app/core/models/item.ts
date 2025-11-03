@@ -2,7 +2,7 @@
 import type { Fill } from './color';
 import type { Geometry } from './geometry';
 
-export type ItemType = 'rect'|'square'|'circle'|'ellipse'|'line'|'polygon'|'triangle'|'path'|'group'|'image';
+export type ItemType = 'rect'|'square'|'circle'|'ellipse'|'line'|'polygon'|'triangle'|'path'|'group'|'image'|'bezier';
 
 export interface Transforms {
   x: number; y: number;

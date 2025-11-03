@@ -1,0 +1,124 @@
+<mat-tab-group>
+    <mat-tab label="Canvas">
+      <div class="tab-content">
+        <h4>Canvas Properties</h4>
+        
+        <div class="property-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Width</mat-label>
+            <input matInput type="number" [value]="doc.width" 
+                   (input)="onCanvasWidthChange(+$any($event.target).value)">
+            <span matTextSuffix>px</span>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline">
+            <mat-label>Height</mat-label>
+            <input matInput type="number" [value]="doc.height" 
+                   (input)="onCanvasHeightChange(+$any($event.target).value)">
+            <span matTextSuffix>px</span>
+          </mat-form-field>
+        </div>
+        
+        <div class="property-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Background Color</mat-label>
+            <input matInput type="color" [value]="doc.background" 
+                   (input)="onCanvasBackgroundChange($any($event.target).value)">
+          </mat-form-field>
+        </div>
+      </div>
+    </mat-tab>
+    
+    <mat-tab label="Shape" *ngIf="selectedItem()">
+      <div class="tab-content">
+        <h4>{{selectedItem()?.name}} Properties</h4>
+        
+        <!-- Position & Size -->
+        <div class="property-section">
+          <h5>Position & Size</h5>
+          <div class="property-row">
+            <mat-form-field appearance="outline">
+              <mat-label>X</mat-label>
+              <input matInput type="number" [value]="selectedItem()?.transforms?.x" 
+                     (input)="onXChange(+$any($event.target).value)">
+              <span matTextSuffix>px</span>
+            </mat-form-field>
+            
+            <mat-form-field appearance="outline">
+              <mat-label>Y</mat-label>
+              <input matInput type="number" [value]="selectedItem()?.transforms?.y" 
+                     (input)="onYChange(+$any($event.target).value)">
+              <span matTextSuffix>px</span>
+            </mat-form-field>
+          </div>
+          
+          <div class="property-row">
+            <mat-form-field appearance="outline">
+              <mat-label>Width</mat-label>
+              <input matInput type="number" [value]="selectedItem()?.transforms?.width" 
+                     (input)="onWidthChange(+$any($event.target).value)">
+              <span matTextSuffix>px</span>
+            </mat-form-field>
+            
+            <mat-form-field appearance="outline">
+              <mat-label>Height</mat-label>
+              <input matInput type="number" [value]="selectedItem()?.transforms?.height" 
+                     (input)="onHeightChange(+$any($event.target).value)">
+              <span matTextSuffix>px</span>
+            </mat-form-field>
+          </div>
+          
+          <div class="property-row">
+            <mat-form-field appearance="outline">
+              <mat-label>Rotation</mat-label>
+              <input matInput type="number" [value]="selectedItem()?.transforms?.rotation || 0" 
+                     (input)="onRotationChange(+$any($event.target).value)">
+              <span matTextSuffix>°</span>
+            </mat-form-field>
+          </div>
+        </div>
+        
+        <!-- Appearance -->
+        <div class="property-section">
+          <h5>Appearance</h5>
+          <div class="property-row">
+            <mat-form-field appearance="outline">
+              <mat-label>Fill Color</mat-label>
+              <input matInput type="color" [value]="getFillColor()" 
+                     (input)="onFillColorChange($any($event.target).value)">
+            </mat-form-field>
+            
+            <mat-form-field appearance="outline">
+              <mat-label>Border Color</mat-label>
+              <input matInput type="color" [value]="getStrokeColor()" 
+                     (input)="onStrokeColorChange($any($event.target).value)">
+            </mat-form-field>
+          </div>
+          
+          <div class="property-row">
+            <mat-form-field appearance="outline">
+              <mat-label>Border Weight</mat-label>
+              <input matInput type="number" [value]="selectedItem()?.style?.strokeWidth || 0" 
+                     (input)="onStrokeWidthChange(+$any($event.target).value)">
+              <span matTextSuffix>px</span>
+            </mat-form-field>
+            
+            <div class="opacity-control">
+              <label>Opacity: {{((selectedItem()?.style?.opacity || 1) * 100) | number:'1.0-0'}}%</label>
+              <mat-slider min="0" max="100" step="1" 
+                         [value]="(selectedItem()?.style?.opacity || 1) * 100"
+                         (input)="onOpacityChange($any($event).value)">
+              </mat-slider>
+            </div>
+          </div>
+        </div>
+      </div>
+    </mat-tab>
+    
+    <mat-tab label="Animation">
+      <div class="tab-content">
+        <h4>Animation Properties</h4>
+        <p>Animation controls coming soon...</p>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
