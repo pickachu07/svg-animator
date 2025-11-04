@@ -70,10 +70,34 @@
           >
             <span class="material-icons">crop_16_9</span>
           </button>
-          <button mat-icon-button matTooltip="Square (S)"><span class="material-icons">check_box_outline_blank</span></button>
-          <button mat-icon-button matTooltip="Circle (C)"><span class="material-icons">radio_button_unchecked</span></button>
-          <button mat-icon-button matTooltip="Ellipse (E)"><span class="material-icons">circle</span></button>
-          <button mat-icon-button matTooltip="Triangle (T)"><span class="material-icons">change_history</span></button>
+          <button mat-icon-button 
+          matTooltip="Square (S)"
+          [class.active]="store.activeTool() === 'square'"
+          (click)="store.setActiveTool('square')"
+          >
+            <span class="material-icons">check_box_outline_blank</span>
+          </button>
+          <button mat-icon-button 
+          matTooltip="Circle (C)"
+          [class.active]="store.activeTool() === 'circle'"
+          (click)="store.setActiveTool('circle')"
+          >
+            <span class="material-icons">radio_button_unchecked</span>
+          </button>
+          <button mat-icon-button 
+          matTooltip="Ellipse (E)"
+          [class.active]="store.activeTool() === 'ellipse'"
+          (click)="store.setActiveTool('ellipse')"
+          >
+            <span class="material-icons">circle</span>
+          </button>
+          <button mat-icon-button 
+          matTooltip="Triangle (T)"
+          [class.active]="store.activeTool() === 'triangle'"
+          (click)="store.setActiveTool('triangle')"
+          >
+            <span class="material-icons">change_history</span>
+          </button>
           <button mat-icon-button matTooltip="Polygon (P)"><span class="material-icons">polyline</span></button>
           <button mat-icon-button matTooltip="Line (L)"><span class="material-icons">show_chart</span></button>
           <button mat-icon-button matTooltip="Bézier/Path (B)"><span class="material-icons">gesture</span></button>
@@ -82,7 +106,7 @@
       </as-split-area>
       <!-- Canvas -->
       <as-split-area [size]="73" class="canvas-area">
-        <app-svg-canvas></app-svg-canvas>
+        <app-canvas-new></app-canvas-new>
       </as-split-area>
 
       <as-split-area [size]="20" class="right-panels">

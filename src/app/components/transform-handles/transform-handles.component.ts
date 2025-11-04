@@ -10,138 +10,105 @@ import { EditorStore } from '../../core/store/editor.store';
   imports: [CommonModule, MatIconModule],
   schemas: [NO_ERRORS_SCHEMA],
   styles: [`
+    .transform-handles {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .selection-outline {
+      position: absolute;
+      border: 2px dashed #2196f3;
+      pointer-events: none;
+      box-sizing: border-box;
+    }
     .handle {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: white;
+      border: 2px solid #2196f3;
+      border-radius: 50%;
       cursor: pointer;
-      fill: white;
-      stroke: #2196f3;
-      stroke-width: 2;
       pointer-events: all;
+      transform: translate(-50%, -50%);
     }
-    .corner-handle {
-      cursor: nw-resize;
-    }
-    .corner-handle.se,
-    .corner-handle.nw {
-      cursor: nw-resize;
-    }
-    .corner-handle.ne,
-    .corner-handle.sw {
-      cursor: ne-resize;
-    }
+    .corner-handle.nw { cursor: nw-resize; }
+    .corner-handle.ne { cursor: ne-resize; }
+    .corner-handle.sw { cursor: sw-resize; }
+    .corner-handle.se { cursor: se-resize; }
     .side-handle.n,
-    .side-handle.s {
-      cursor: ns-resize;
-    }
+    .side-handle.s { cursor: ns-resize; }
     .side-handle.e,
-    .side-handle.w {
-      cursor: ew-resize;
-    }
+    .side-handle.w { cursor: ew-resize; }
     .rotate-handle {
+      background: #4caf50;
+      border-color: #388e3c;
       cursor: grab;
-      fill: #4caf50;
-      stroke: #388e3c;
     }
     .rotate-handle:active {
       cursor: grabbing;
     }
-    .rotate-handle-inner {
-      fill: white;
-      pointer-events: none;
-    }
     .rotate-line {
-      stroke: #2196f3;
-      stroke-width: 1;
-      stroke-dasharray: 3,3;
-      pointer-events: none;
-    }
-    .selection-outline {
-      fill: none;
-      stroke: #2196f3;
-      stroke-width: 2;
-      stroke-dasharray: 5,5;
+      position: absolute;
+      width: 2px;
+      background: #4caf50;
       pointer-events: none;
     }
   `],
   template: `
   @if (item && isSelected()) {
-    <g>
+    <div class="transform-handles">
       <!-- Selection outline -->
-      <rect 
+      <div 
         class="selection-outline"
-        [attr.x]="bounds().x - 2"
-        [attr.y]="bounds().y - 2"
-        [attr.width]="bounds().width + 4"
-        [attr.height]="bounds().height + 4"
-      />
+        [style.left.px]="bounds().x - 2"
+        [style.top.px]="bounds().y - 2"
+        [style.width.px]="bounds().width + 4"
+        [style.height.px]="bounds().height + 4"
+      ></div>
       
       <!-- Corner handles -->
       @for (corner of corners(); track corner.type) {
-        <g class="handle-group">
-          <circle
-            class="handle corner-handle"
-            [attr.cx]="corner.x"
-            [attr.cy]="corner.y"
-            r="6"
-            fill="white"
-            stroke="#2196f3"
-            stroke-width="2"
-            style="cursor: pointer; pointer-events: all;"
-            (mousedown)="onHandleMouseDown($event, corner.type)"
-          />
-        </g>
+        <div
+          class="handle corner-handle {{corner.type}}"
+          [style.left.px]="corner.x"
+          [style.top.px]="corner.y"
+          (mousedown)="onHandleMouseDown($event, corner.type)"
+        ></div>
       }
       
       <!-- Side handles -->
       @for (side of sides(); track side.type) {
-        <g class="handle-group">
-          <circle
-            class="handle side-handle"
-            [attr.cx]="side.x"
-            [attr.cy]="side.y"
-            r="5"
-            fill="white"
-            stroke="#2196f3"
-            stroke-width="2"
-            style="cursor: pointer; pointer-events: all;"
-            (mousedown)="onHandleMouseDown($event, side.type)"
-          />
-        </g>
+        <div
+          class="handle side-handle {{side.type}}"
+          [style.left.px]="side.x"
+          [style.top.px]="side.y"
+          (mousedown)="onHandleMouseDown($event, side.type)"
+        ></div>
       }
       
-      <!-- Rotate handle -->
-      <g class="handle-group">
-        <line
+      <!-- Rotation handle -->
+      <div class="rotate-group">
+        <!-- Line from top center to rotate handle -->
+        <div
           class="rotate-line"
-          [attr.x1]="bounds().centerX"
-          [attr.y1]="bounds().top - 20"
-          [attr.x2]="bounds().centerX"
-          [attr.y2]="bounds().top"
-          stroke="#2196f3"
-          stroke-width="1"
-          stroke-dasharray="3,3"
-          style="pointer-events: none;"
-        />
-        <circle
+          [style.left.px]="bounds().centerX - 1"
+          [style.top.px]="bounds().top - 20"
+          [style.height.px]="20"
+        ></div>
+        
+        <!-- Rotate handle -->
+        <div
           class="handle rotate-handle"
-          [attr.cx]="bounds().centerX"
-          [attr.cy]="bounds().top - 20"
-          r="6"
-          fill="#4caf50"
-          stroke="#388e3c"
-          stroke-width="2"
-          style="cursor: grab; pointer-events: all;"
+          [style.left.px]="bounds().centerX"
+          [style.top.px]="bounds().top - 20"
           (mousedown)="onHandleMouseDown($event, 'rotate')"
-        />
-        <circle
-          class="rotate-handle-inner"
-          [attr.cx]="bounds().centerX"
-          [attr.cy]="bounds().top - 20"
-          r="3"
-          fill="white"
-          style="pointer-events: none;"
-        />
-      </g>
-    </g>
+        ></div>
+      </div>
+    </div>
   }
 `,
 })
@@ -200,21 +167,20 @@ export class TransformHandlesComponent {
       return;
     }
 
-    const target = event.target as SVGElement;
-    const svg = target?.ownerSVGElement;
-    if (!svg) {
-      console.warn('No SVG found for transform handles');
+    const canvas = document.querySelector('canvas.stage') as HTMLCanvasElement;
+    if (!canvas) {
+      console.warn('No Canvas found for transform handles');
       return;
     }
 
-    const startPoint = this.toSvgPoint(svg, event);
+    const startPoint = this.toCanvasPoint(canvas, event);
     const initial = { ...this.item.transforms };
     const itemId = this.item.id;
     const minSize = 4;
 
     const onMove = (moveEvent: MouseEvent) => {
       moveEvent.preventDefault();
-      const point = this.toSvgPoint(svg, moveEvent);
+      const point = this.toCanvasPoint(canvas, moveEvent);
       const dx = point.x - startPoint.x;
       const dy = point.y - startPoint.y;
 
@@ -296,15 +262,11 @@ export class TransformHandlesComponent {
     document.addEventListener('mouseup', onUp, { once: true });
   }
 
-  private toSvgPoint(svg: SVGSVGElement, event: MouseEvent) {
-    const pt = svg.createSVGPoint();
-    pt.x = event.clientX;
-    pt.y = event.clientY;
-    const ctm = svg.getScreenCTM();
-    if (ctm) {
-      const transformed = pt.matrixTransform(ctm.inverse());
-      return { x: transformed.x, y: transformed.y };
-    }
-    return { x: pt.x, y: pt.y };
+  private toCanvasPoint(canvas: HTMLCanvasElement, event: MouseEvent) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: event.clientX - rect.left,
+      y: event.clientY - rect.top
+    };
   }
 }

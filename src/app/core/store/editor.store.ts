@@ -26,11 +26,19 @@ export class EditorStore {
   isDrawing = signal(false);
   drawingItemId = signal<string | null>(null);
   drawStart = signal<{ x: number; y: number } | null>(null);
+  
+  // Render trigger for optimal Canvas performance
+  private renderTrigger = signal(0);
+  getRenderTrigger() { return this.renderTrigger(); }
+  
+  private triggerRender() {
+    this.renderTrigger.update(v => v + 1);
+  }
 
   setActiveTool(tool: 'select' | 'rect' | 'square' | 'circle' | 'ellipse' | 'triangle' | 'polygon' | 'line' | 'bezier' | 'path' | 'image') {
     this.activeTool.set(tool);
     if(tool !== 'select') {
-      this.selectionIds.set([]);
+      this.setSelection([]); // Clear selection and trigger render
       this.drawStart.set(null);
       this.drawingItemId.set(null);
       this.isDrawing.set(false);
@@ -41,70 +49,72 @@ export class EditorStore {
     const ids = new Set(this.selectionIds());
     return this.document().layers.flatMap(l => l.items).filter(i => ids.has(i.id));
   });
+  
+  // Method to update selection and trigger render
+  setSelection(itemIds: string[]) {
+    this.selectionIds.set(itemIds);
+    this.triggerRender();
+  }
 
   // Basic mutations
   setCanvasSize(width: number, height: number) {
     this.document.update(d => ({ ...d, width, height }));
+    this.triggerRender();
   }
   setBackground(color: string) {
     this.document.update(d => ({ ...d, background: color }));
+    this.triggerRender();
   }
 
   startDrawing(x: number, y: number) {
-    const activeTool = this.activeTool();
-    if(activeTool === 'select') {
-      return;
-    }
+    const tool = this.activeTool();
+    if (tool === 'select') return;
+    
     // Start drawing operation
     this.isDrawing.set(true);
     this.drawStart.set({ x, y });
-    this.drawingItemId.set(null); // Set to null so first updateDrawing creates the item
+    
+    // Create the item immediately to prevent multiple items being created
+    const layer = this.activeLayer();
+    const item = ShapeFactory.create(tool, x, y, x + 1, y + 1, layer.id);
+    
+    // Add to document
+    this.document.update(d => {
+      const layers = d.layers.map(l => 
+        l.id === layer.id 
+          ? { ...l, items: [...l.items, item] }
+          : l
+      );
+      return { ...d, layers };
+    });
+    
+    this.drawingItemId.set(item.id);
+    this.setSelection([item.id]); // This already calls triggerRender()
   }
 
   // Update drawing (while dragging)
-  updateDrawing(svgX: number, svgY: number) {
-    if (!this.isDrawing() || !this.drawStart()) {
+  updateDrawing(canvasX: number, canvasY: number) {
+    if (!this.isDrawing() || !this.drawStart() || !this.drawingItemId()) {
       return;
     }
     
     const start = this.drawStart()!;
-    const tool = this.activeTool();
-    const layer = this.activeLayer();
-    
-    if(tool === 'select') return;
     
     // Calculate new dimensions
-    const x = Math.min(start.x, svgX);
-    const y = Math.min(start.y, svgY);
-    const width = Math.max(Math.abs(svgX - start.x), 1);
-    const height = Math.max(Math.abs(svgY - start.y), 1);
+    const x = Math.min(start.x, canvasX);
+    const y = Math.min(start.y, canvasY);
+    const width = Math.max(Math.abs(canvasX - start.x), 1);
+    const height = Math.max(Math.abs(canvasY - start.y), 1);
     
-    // If no item being drawn, create one
-    if (!this.drawingItemId()) {
-      const item = ShapeFactory.create(tool, start.x, start.y, svgX, svgY, layer.id);
-      
-      // Add to document
-      this.document.update(d => {
-        const layers = d.layers.map(l => 
-          l.id === layer.id 
-            ? { ...l, items: [...l.items, item] }
-            : l
-        );
-        return { ...d, layers };
-      });
-      
-      this.drawingItemId.set(item.id);
-      this.selectionIds.set([item.id]);
-    } else {
-      // Update existing item transforms only
-      this.updateItemTransforms(this.drawingItemId()!, (current) => ({
-        ...current,
-        x,
-        y,
-        width,
-        height
-      }));
-    }
+    // Update existing item transforms only
+    this.updateItemTransforms(this.drawingItemId()!, (current) => ({
+      ...current,
+      x,
+      y,
+      width,
+      height
+    }));
+    // Note: updateItemTransforms already calls triggerRender()
   }
 
   // End drawing
@@ -133,6 +143,7 @@ export class EditorStore {
       });
       return { ...doc, layers };
     });
+    this.triggerRender();
   }
 
   updateItemStyle(itemId: string, mutator: (current: Style) => Style) {
@@ -153,6 +164,7 @@ export class EditorStore {
       });
       return { ...doc, layers };
     });
+    this.triggerRender();
   }
 
 
@@ -170,6 +182,6 @@ export class EditorStore {
       const newFirst = { ...first, items: [...first.items, item] };
       return { ...d, layers: [newFirst, ...rest] };
     });
-    this.selectionIds.set([item.id]);
+    this.setSelection([item.id]); // This already calls triggerRender()
   }
 }

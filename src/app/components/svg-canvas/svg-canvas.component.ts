@@ -1,87 +1,41 @@
-import { Component, ElementRef, ViewChild, inject, effect, OnDestroy } from '@angular/core';
-import { CommonModule, DecimalPipe } from '@angular/common';
+import { Component, ElementRef, ViewChild, inject, effect, OnDestroy, AfterViewInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { EditorStore } from '../../core/store/editor.store';
 import { TransformHandlesComponent } from '../transform-handles/transform-handles.component';
+import { CanvasRendererService } from '../../core/services/canvas-renderer.service';
+import { HitDetectionService } from '../../core/services/hit-detection.service';
 
 @Component({
-  selector: 'app-svg-canvas',
+  selector: 'app-canvas-new',
   standalone: true,
-  imports: [CommonModule, TransformHandlesComponent, DecimalPipe],
+  imports: [CommonModule, TransformHandlesComponent],
   template: `
     <div class="canvas-wrapper">
-      <svg
-        #svgElement
+      <h1 style="color: red; font-size: 24px; margin: 10px;">CANVAS VERSION - TEST</h1>
+      <canvas
+        #canvasElement
         class="stage"
-        [attr.width]="doc.width"
-        [attr.height]="doc.height"
-        [attr.viewBox]="'0 0 ' + doc.width + ' ' + doc.height"
-        [attr.preserveAspectRatio]="'xMidYMid meet'"
+        [width]="doc.width"
+        [height]="doc.height"
         [style.background]="doc.background"
-        style="display: block;"
+        [style.cursor]="getCanvasCursor()"
         (mousedown)="onMouseDown($event)"
         (mousemove)="onMouseMove($event)"
         (mouseup)="onMouseUp($event)"
         (mouseleave)="onMouseLeave($event)"
-      >
-        <!-- Shapes -->
-        <ng-container *ngFor="let layer of store.document().layers">
-          <ng-container *ngFor="let item of layer.items">
-            <!-- Rectangle/Square -->
-            <rect
-              *ngIf="item.type === 'rect' || item.type === 'square'"
-              [attr.x]="item.transforms.x"
-              [attr.y]="item.transforms.y"
-              [attr.width]="item.transforms.width"
-              [attr.height]="item.transforms.height"
-              [attr.rx]="item.transforms.rx || 0"
-              [attr.ry]="item.transforms.ry || 0"
-              [attr.fill]="getFillUrl(item.style.fill)"
-              [attr.stroke]="getFillUrl(item.style.stroke)"
-              [attr.stroke-width]="item.style.strokeWidth"
-              [attr.opacity]="item.style.opacity"
-              [attr.transform]="getTransform(item)"
-              (mousedown)="onShapeMouseDown($event, item)"
-              [class.selected]="store.selectionIds().includes(item.id)"
-              [style.cursor]="isDragging && dragItemId === item.id ? 'grabbing' : (store.activeTool() === 'select' ? 'grab' : 'default')"
-              style="pointer-events: auto;"
-            />
-            <!-- Debug text for each rectangle -->
-            <text
-              *ngIf="(item.type === 'rect' || item.type === 'square') && store.selectionIds().includes(item.id)"
-              [attr.x]="item.transforms.x"
-              [attr.y]="(item.transforms.y || 0) - 5"
-              font-size="12"
-              fill="red"
-              font-family="monospace"
-            >x:{{item.transforms.x | number:'1.0-0'}} y:{{item.transforms.y | number:'1.0-0'}} w:{{item.transforms.width | number:'1.0-0'}} h:{{item.transforms.height | number:'1.0-0'}}</text>
-            
-            <!-- Circle -->
-            <circle
-              *ngIf="item.type === 'circle'"
-              [attr.cx]="item.transforms.x"
-              [attr.cy]="item.transforms.y"
-              [attr.r]="(item.transforms.width || 100) / 2"
-              [attr.fill]="getFillUrl(item.style.fill)"
-              [attr.stroke]="getFillUrl(item.style.stroke)"
-              [attr.stroke-width]="item.style.strokeWidth"
-              [attr.opacity]="item.style.opacity"
-              [attr.transform]="getTransform(item)"
-              (mousedown)="onShapeMouseDown($event, item)"
-              [class.selected]="store.selectionIds().includes(item.id)"
-              [style.cursor]="isDragging && dragItemId === item.id ? 'grabbing' : (store.activeTool() === 'select' ? 'grab' : 'default')"
-              style="pointer-events: auto;"
-            />
-            
-            <!-- Add other shape types as needed -->
-          </ng-container>
-        </ng-container>
-        
-        <!-- Transform handles for selected items -->
+      ></canvas>
+      
+      <!-- Transform handles overlay -->
+      <div class="transform-handles-overlay" 
+           [style.left.px]="canvasOffset.x"
+           [style.top.px]="canvasOffset.y"
+           [style.width.px]="doc.width"
+           [style.height.px]="doc.height">
         <app-transform-handles
           *ngFor="let item of store.selectedItems()"
           [item]="item"
         />
-      </svg>
+      </div>
     </div>
   `,
   styles: [`
@@ -92,27 +46,42 @@ import { TransformHandlesComponent } from '../transform-handles/transform-handle
       display: grid;
       place-items: center;
       padding: 16px;
+      position: relative;
     }
     .stage {
       box-shadow: 0 1px 8px rgba(0,0,0,.08);
-      cursor: crosshair;
+      display: block;
     }
-    rect.selected, circle.selected {
-      outline: 2px solid #1976d2;
+    .transform-handles-overlay {
+      position: absolute;
+      pointer-events: none;
+    }
+    .transform-handles-overlay > * {
+      pointer-events: auto;
     }
   `]
 })
-export class SvgCanvasComponent implements OnDestroy {
-  @ViewChild('svgElement') svgElement!: ElementRef<SVGSVGElement>;
+export class SvgCanvasComponent implements OnDestroy, AfterViewInit {
+  @ViewChild('canvasElement') canvasElement!: ElementRef<HTMLCanvasElement>;
   store = inject(EditorStore);
+  private renderer = inject(CanvasRendererService);
+  private hitDetection = inject(HitDetectionService);
   private documentMouseMoveHandler?: (e: MouseEvent) => void;
   private documentMouseUpHandler?: (e: MouseEvent) => void;
+  
+  // Canvas properties
+  private canvas?: HTMLCanvasElement;
+  private ctx?: CanvasRenderingContext2D | null;
+  private animationFrameId?: number;
+  private needsRedraw = false;
+  private canvasCursor = 'default';
   
   // Dragging state
   isDragging = false;
   dragItemId: string | null = null;
   private dragOffset: { x: number; y: number } | null = null;
-  private currentDragCleanup: (() => void) | null = null;
+  canvasOffset = { x: 0, y: 0 };
+  private resizeHandler = () => this.updateCanvasOffset();
   
   get doc() { return this.store.document(); }
   
@@ -128,11 +97,90 @@ export class SvgCanvasComponent implements OnDestroy {
         this.removeDocumentListeners();
       }
     });
+    
+    // Watch for render triggers to redraw canvas (optimal performance)
+    effect(() => {
+      this.store.getRenderTrigger(); // Reactive to render trigger changes
+      this.scheduleRedraw();
+    });
+    
+  }
+  
+  ngAfterViewInit() {
+    this.initCanvas();
+    this.startRenderLoop();
+    
+    // Update canvas offset on window resize
+    window.addEventListener('resize', this.resizeHandler);
   }
   
   ngOnDestroy() {
     this.removeDocumentListeners();
+    if (this.animationFrameId) {
+      cancelAnimationFrame(this.animationFrameId);
+    }
+    window.removeEventListener('resize', this.resizeHandler);
   }
+
+  private initCanvas() {
+    if (!this.canvasElement) {
+      console.error('Canvas element not found');
+      return;
+    }
+    
+    this.canvas = this.canvasElement.nativeElement;
+    this.ctx = this.canvas.getContext('2d');
+    
+    if (!this.ctx) {
+      console.error('Could not get 2D context from canvas');
+      return;
+    }
+    
+    // Set initial canvas properties
+    this.updateCanvasOffset();
+    this.scheduleRedraw();
+  }
+
+  private startRenderLoop() {
+    const render = () => {
+      if (this.needsRedraw) {
+        this.drawCanvas();
+        this.needsRedraw = false;
+      }
+      this.animationFrameId = requestAnimationFrame(render);
+    };
+    render();
+  }
+
+  private updateCanvasOffset() {
+    if (!this.canvas) return;
+    const canvasRect = this.canvas.getBoundingClientRect();
+    const wrapperRect = this.canvas.parentElement?.getBoundingClientRect();
+    if (wrapperRect) {
+      this.canvasOffset = {
+        x: canvasRect.left - wrapperRect.left,
+        y: canvasRect.top - wrapperRect.top
+      };
+    }
+  }
+
+  private scheduleRedraw() {
+    this.needsRedraw = true;
+  }
+
+  private drawCanvas() {
+    if (!this.ctx || !this.canvas) return;
+    
+    // Clear canvas
+    this.renderer.clear(this.ctx, this.canvas.width, this.canvas.height);
+    
+    // Render all items
+    const doc = this.store.document();
+    const allItems = doc.layers.flatMap(layer => layer.items);
+    const selectedIds = this.store.selectionIds();
+    this.renderer.renderItems(this.ctx, allItems, selectedIds);
+  }
+  
   
   private addDocumentListeners() {
     // Don't add if already added
@@ -169,55 +217,26 @@ export class SvgCanvasComponent implements OnDestroy {
     return `rotate(${t.rotation} ${cx} ${cy})`;
   }
 
-  getSVGPoint(event: MouseEvent): { x: number; y: number } | null {
-    if (!this.svgElement?.nativeElement) {
-      console.warn('SVG element not available');
+  getCanvasPoint(event: MouseEvent): { x: number; y: number } | null {
+    if (!this.canvasElement?.nativeElement) {
+      console.warn('Canvas element not available');
       return null;
     }
     
-    const svg = this.svgElement.nativeElement;
-    const svgRect = svg.getBoundingClientRect();
-    
-    // Get position relative to SVG element's bounding box
-    let relativeX = event.clientX - svgRect.left;
-    let relativeY = event.clientY - svgRect.top;
-    
-    // If coordinates are outside the SVG bounds, return null or clamp
-    if (relativeX < 0 || relativeY < 0 || relativeX > svgRect.width || relativeY > svgRect.height) {
-      console.warn('Click outside SVG bounds:', { relativeX, relativeY, svgRect });
-      // Still calculate but clamp - user might be clicking on padding
-      relativeX = Math.max(0, Math.min(relativeX, svgRect.width));
-      relativeY = Math.max(0, Math.min(relativeY, svgRect.height));
-    }
-    
-    // Get SVG dimensions from document
-    const svgWidth = this.doc.width;  // 1280
-    const svgHeight = this.doc.height; // 720
-    
-    // Calculate scale factors - SVG viewBox maps to rendered size
-    const scaleX = svgWidth / svgRect.width;
-    const scaleY = svgHeight / svgRect.height;
-    
-    // Convert to SVG coordinate space
-    const x = relativeX * scaleX;
-    const y = relativeY * scaleY;
-    
-    // Final clamp to ensure we're within SVG bounds
-    const clampedX = Math.max(0, Math.min(x, svgWidth));
-    const clampedY = Math.max(0, Math.min(y, svgHeight));
-    
-    const result = { x: clampedX, y: clampedY };
-    
-    // Debug logging removed for performance
-    
-    return result;
+    // Temporary simple implementation
+    const canvas = this.canvasElement.nativeElement;
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: event.clientX - rect.left,
+      y: event.clientY - rect.top
+    };
   }
 
   onMouseDown(event: MouseEvent) {
     event.preventDefault();
     event.stopPropagation();
     
-    const point = this.getSVGPoint(event);
+    const point = this.getCanvasPoint(event);
     if (!point) {
       console.warn('Could not get SVG point on mousedown');
       return;
@@ -233,8 +252,20 @@ export class SvgCanvasComponent implements OnDestroy {
         return;
       }
       
-      // Check if clicking on empty canvas (deselect all)
-      this.store.selectionIds.set([]);
+      // Use hit detection to find clicked item 
+      const doc = this.store.document();
+      const allItems = doc.layers.flatMap(layer => layer.items);
+      const hitResult = this.hitDetection.hitTest(point, allItems);
+      const hitItem = hitResult.item;
+      
+      if (hitItem) {
+        // Item clicked - select it and start potential drag
+        this.store.setSelection([hitItem.id]);
+        this.startDragItem(hitItem, point, event);
+      } else {
+        // Empty canvas clicked - deselect all
+        this.store.setSelection([]);
+      }
       return;
     }
     
@@ -249,13 +280,13 @@ export class SvgCanvasComponent implements OnDestroy {
     event.preventDefault();
     event.stopPropagation();
     
-    const point = this.getSVGPoint(event);
+    const point = this.getCanvasPoint(event);
     if (!point) {
-      console.warn('Could not get SVG point on mousemove');
+      console.warn('Could not get canvas point on mousemove');
       return;
     }
     
-    // Handle drag operations within SVG
+    // Handle drag operations
     if (this.isDragging && this.dragItemId && this.dragOffset) {
       const doc = this.store.document();
       const item = doc.layers[0].items.find(i => i.id === this.dragItemId);
@@ -277,9 +308,36 @@ export class SvgCanvasComponent implements OnDestroy {
       return;
     }
     
+    // Update cursor based on what's under the mouse
+    this.updateCursor(point);
+    
     // Handle drawing operations
     if (this.store.isDrawing()) {
       this.store.updateDrawing(point.x, point.y);
+    }
+  }
+  
+  private updateCursor(point: { x: number; y: number }) {
+    if (this.isDragging) {
+      this.canvasCursor = 'grabbing';
+      return;
+    }
+    
+    if (this.store.activeTool() === 'select') {
+      // TODO: Check if hovering over an item - temporarily disabled'
+      const doc = this.store.document();
+      const allItems = doc.layers.flatMap(layer => layer.items);
+      const hitResult = this.hitDetection.hitTest(point, allItems);
+      const hitItem = hitResult.item;
+      if (hitItem) {
+        this.canvasCursor = 'grab';
+      } else {
+        this.canvasCursor = 'default';
+      }
+     
+    } else {
+      // Drawing tool active
+      this.canvasCursor = 'crosshair';
     }
   }
 
@@ -313,33 +371,6 @@ export class SvgCanvasComponent implements OnDestroy {
     // Drawing is controlled via document-level listeners, so no action needed for drawing
   }
 
-  onShapeMouseDown(event: MouseEvent, item: any) {
-    event.stopPropagation();
-    event.preventDefault();
-    
-    if (this.store.activeTool() === 'select') {
-      // If already dragging, end the drag
-      if (this.isDragging) {
-        this.isDragging = false;
-        this.dragItemId = null;
-        this.dragOffset = null;
-        document.body.style.cursor = '';
-        return;
-      }
-      
-      // Select the item
-      this.store.selectionIds.set([item.id]);
-      
-      // Start drag operation
-      const point = this.getSVGPoint(event);
-      if (!point) {
-        console.warn('Could not get SVG point for drag start');
-        return;
-      }
-      
-      this.startDragItem(item, point, event);
-    }
-  }
 
   private startDragItem(item: any, startPoint: { x: number; y: number }, event: MouseEvent) {
     // Calculate the offset from click point to shape center for smooth dragging
@@ -355,5 +386,9 @@ export class SvgCanvasComponent implements OnDestroy {
     
     // Change cursor to indicate dragging
     document.body.style.cursor = 'grabbing';
+  }
+
+  getCanvasCursor(): string {
+    return this.canvasCursor;
   }
 }

@@ -1,4 +1,4 @@
-// src/app/app.ts (add getters)
+// src/app/app.ts (add getters) - test change
 import { Component, signal, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { EditorStore } from './core/store/editor.store';

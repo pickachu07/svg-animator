@@ -105,9 +105,10 @@
             
             <div class="opacity-control">
               <label>Opacity: {{((selectedItem()?.style?.opacity || 1) * 100) | number:'1.0-0'}}%</label>
-              <mat-slider min="0" max="100" step="1" 
-                         [value]="(selectedItem()?.style?.opacity || 1) * 100"
-                         (input)="onOpacityChange($any($event).value)">
+              <mat-slider min="0" max="100" step="1">
+                <input matSliderThumb 
+                       [value]="(selectedItem()?.style?.opacity || 1) * 100"
+                       (input)="onOpacityChange($any($event.target).value)">
               </mat-slider>
             </div>
           </div>
